@@ -36,6 +36,7 @@ const PHRASE_BY_WORD = Object.fromEntries(
 const PAGES = {
   colores: `file://${join(here, "colores/index.html")}`,
   numeros: `file://${join(here, "numeros/index.html")}`,
+  dias: `file://${join(here, "dias/index.html")}`,
   portal: `file://${join(root, "index.html")}`
 };
 
@@ -893,6 +894,486 @@ async function numbersPhrases(api) {
   await api.click('[data-action="home"]');
 }
 
+/* ------------------------------------------------------------------ días ---- */
+
+const READ_DAY_ROUND = `(() => {
+  const prompt = document.querySelector(".prompt");
+  const word = prompt && prompt.querySelector(".prompt__word");
+  const question = prompt && prompt.querySelector(".prompt__question");
+  const say = prompt && prompt.querySelector("[data-say]");
+  return {
+    word: word ? word.textContent.replace(/\\s+/g, " ").replace("→", "").trim() : null,
+    question: question ? question.textContent.trim() : "",
+    say: say ? say.dataset.say : null,
+    kind: say ? say.dataset.kind || "" : null,
+    options: [...document.querySelectorAll(".option")].map((node) => node.textContent.trim())
+  };
+})()`;
+
+const DAY_LIST = requireFrom("./dias/datos.js");
+const DAY_BY_LABEL = new Map();
+for (const day of DAY_LIST) {
+  DAY_BY_LABEL.set(day.fr, day);
+  DAY_BY_LABEL.set(day.es, day);
+}
+
+/** What the right option must say, read from what the question asks. */
+function dayAnswer(round) {
+  const day = DAY_BY_LABEL.get(round.word);
+  if (!day) return null;
+  if (/después/.test(round.question)) return DAY_LIST[day.n % DAY_LIST.length].fr;
+  if (/español/.test(round.question)) return day.es;
+  return day.fr;
+}
+
+const dayMods = (round) =>
+  /después/.test(round.question) ? "después" : /español/.test(round.question) ? "es-fr" : "fr-es";
+
+const READ_QUIZ_STEP = `(() => ({
+  ok: !!document.querySelector(".option.is-ok"),
+  bad: document.querySelectorAll(".option.is-bad").length,
+  blocked: [...document.querySelectorAll(".option")].every((node) => node.disabled),
+  next: !!document.querySelector("[data-action=next]"),
+  tone: (document.querySelector(".feedback") || { dataset: {} }).dataset.tone || null,
+  summary: !!document.querySelector(".summary")
+}))()`;
+
+async function pickDayOption(api, label) {
+  return api.evaluate(`(() => {
+    const option = [...document.querySelectorAll(".option")]
+      .find((node) => node.textContent.trim() === ${JSON.stringify(label)});
+    if (!option) return false;
+    option.click();
+    return true;
+  })()`);
+}
+
+/* ------------------------------------------------------------ días: arcade ---- */
+
+async function arcadeState(api) {
+  return api.evaluate(`(() => {
+    const root = document.querySelector("[data-arcade]");
+    return root && root.__arcade ? root.__arcade.state() : null;
+  })()`);
+}
+
+async function arcadeKey(api, name, down) {
+  return api.evaluate(`(() => {
+    const event = new KeyboardEvent(${JSON.stringify(down ? "keydown" : "keyup")},
+      { key: ${JSON.stringify(name)}, bubbles: true, cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  })()`);
+}
+
+/** Coloca la barra con un toque en la pista: el juego la lleva al punto tocado. */
+async function placePaddle(api, x) {
+  return api.evaluate(`(() => {
+    const stage = document.querySelector("[data-arcade-stage]");
+    const game = document.querySelector("[data-arcade]").__arcade;
+    if (!stage || !game) return null;
+    const box = stage.getBoundingClientRect();
+    stage.dispatchEvent(new PointerEvent("pointerdown", {
+      clientX: box.left + (${Math.round(x)} / 480) * box.width,
+      clientY: box.top + box.height * 0.85,
+      bubbles: true,
+      pointerType: "touch"
+    }));
+    return game.state().paddleX;
+  })()`);
+}
+
+/** Mantiene la barra bajo la palabra objetivo hasta que el juego la sume. */
+async function catchTarget(api) {
+  for (let attempt = 0; attempt < 160; attempt += 1) {
+    const current = await arcadeState(api);
+    if (!current || !current.running) return current;
+    if (current.score > 0) return current;
+    const drop = current.drops.find((item) => item.fr === current.target.fr);
+    if (drop) await placePaddle(api, drop.x);
+    await sleep(80);
+  }
+  return arcadeState(api);
+}
+
+/** Mantiene la barra lejos del objetivo para que se caiga de la pista. */
+async function letTargetEscape(api) {
+  const start = await arcadeState(api);
+  if (!start || !start.running) return start;
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    const current = await arcadeState(api);
+    if (!current || !current.running) return current;
+    if (current.lives < start.lives) return current;
+    const drop = current.drops.find((item) => item.fr === current.target.fr && item.y > 0);
+    if (drop) await placePaddle(api, drop.x < 240 ? 450 : 30);
+    await sleep(80);
+  }
+  return arcadeState(api);
+}
+
+async function days(api) {
+  await api.goto(PAGES.dias, "document.querySelectorAll('.mode').length === 6");
+
+  const home = await api.evaluate(`(() => ({
+    title: document.title,
+    heading: document.querySelector(".hero h1").textContent.replace(/\\s+/g, " ").trim(),
+    brand: document.querySelector(".brand").getAttribute("href"),
+    banner: !!document.querySelector(".banner"),
+    modes: [...document.querySelectorAll(".mode")].map((node) => node.dataset.action),
+    arcadeOff: document.querySelector(".mode--arcade").disabled
+  }))()`);
+
+  check(/días de la semana/i.test(home.title), "días: el título nombra los días de la semana", home.title);
+  check(home.heading === "Los días de la semana", "días: el título grande es «Los días de la semana»", home.heading);
+  check(home.brand === "../../../../index.html", "días: vuelve al menú del portal", home.brand);
+  check(!home.banner, "días: con grabaciones no hay aviso de sonido");
+  check(
+    home.modes.join(",") === "study,quiz,memory,listen,phrase,arcade",
+    "días: seis modos, arcade incluido",
+    home.modes.join(",")
+  );
+  check(!home.arcadeOff, "días: el arcade se puede jugar");
+  await api.shot("dias-01-menu");
+
+  /* ---- tarjetas ---- */
+
+  await api.click('[data-action="study"]');
+  await api.waitFor("document.querySelectorAll('.day-card').length === 7", "las 7 tarjetas de los días");
+  const cards = await api.evaluate(`(() => [...document.querySelectorAll(".day-card")].map((card) => ({
+    fr: card.querySelector(".day-card__fr").textContent.trim(),
+    es: card.querySelector(".day-card__es").textContent.trim(),
+    short: card.querySelector(".day-card__short").textContent.trim(),
+    num: card.querySelector(".day-card__num").textContent.trim(),
+    phrase: card.querySelector(".phrase__fr").textContent.replace("🔊", "").trim(),
+    say: card.querySelector(".day-card__main").dataset.say
+  })))()`);
+
+  check(cards.length === 7, "días: siete tarjetas", `${cards.length}`);
+  check(
+    cards.map((card) => card.fr).join(",") === DAY_LIST.map((day) => day.fr).join(","),
+    "días: el orden es el de la semana francesa",
+    cards.map((card) => card.fr).join(",")
+  );
+  check(
+    cards.every((card, index) =>
+      card.es === DAY_LIST[index].es &&
+      card.short === DAY_LIST[index].short &&
+      card.num === String(DAY_LIST[index].n)
+    ),
+    "días: cada tarjeta lleva número, abreviatura y traducción"
+  );
+  check(
+    cards.every((card, index) => card.phrase === DAY_LIST[index].phrase.fr),
+    "días: cada tarjeta muestra su frase de ejemplo",
+    JSON.stringify(cards.slice(0, 2))
+  );
+  check(
+    cards.every((card, index) => card.say === DAY_LIST[index].fr),
+    "días: cada tarjeta pide su propia grabación"
+  );
+
+  const strip = (await api.text(".week-strip")).replace(/\s*→\s*/g, " → ");
+  check(
+    /lundi → mardi/.test(strip) && /dimanche → lundi/.test(strip),
+    "días: la tira de la semana enseña que después de dimanche viene lundi",
+    strip
+  );
+  await api.shot("dias-02-tarjetas");
+
+  const missingClips = clipsPresent("dias", DAY_LIST.map((day) => day.fr));
+  check(missingClips.length === 0, "días: están las 14 grabaciones", missingClips.join(","));
+
+  await api.click('.day-card__main[data-say="mercredi"]');
+  const spoken = await playedClip(api, "dias", "mercredi");
+  check(
+    spoken.ordered && spoken.src.endsWith("/mercredi.mp3") && spoken.readyState >= 3,
+    "días: tocar la tarjeta reproduce la palabra",
+    JSON.stringify(spoken)
+  );
+
+  await api.click('.phrase[data-say="mercredi"]');
+  const sentence = await playedClip(api, "dias", "mercredi", "-phrase");
+  check(
+    sentence.ordered && sentence.src.endsWith("/mercredi-phrase.mp3") && sentence.readyState >= 3,
+    "días: la frase se reproduce entera",
+    JSON.stringify(sentence)
+  );
+  await api.click('[data-action="home"]');
+
+  /* ---- quiz completo, todo bien ---- */
+
+  const starsStart = Number(await api.text("#stat-stars"));
+  await api.click('[data-action="quiz"]');
+  await api.waitFor("!!document.querySelector('.option')", "la primera pregunta del quiz");
+
+  const asked = new Set();
+  await api.shot("dias-03-quiz");
+  for (let index = 1; index <= 10; index += 1) {
+    const round = await api.evaluate(READ_DAY_ROUND);
+    const expected = dayAnswer(round);
+    asked.add(dayMods(round));
+    if (
+      !expected ||
+      round.options.length !== 4 ||
+      new Set(round.options).size !== 4 ||
+      !round.options.includes(expected)
+    ) {
+      check(false, `días: pregunta ${index} con 4 opciones distintas y la buena dentro`, JSON.stringify(round));
+      break;
+    }
+    await pickDayOption(api, expected);
+    await sleep(80);
+    const step = await api.evaluate(READ_QUIZ_STEP);
+    check(
+      step.ok && step.bad === 0 && step.tone === "ok" && step.next && step.blocked,
+      `días: la pregunta ${index} se corrige bien`,
+      JSON.stringify(step)
+    );
+    await api.click('[data-action="next"]');
+    if (index < 10) await api.waitFor("!!document.querySelector('.option')", `la pregunta ${index + 1}`);
+  }
+
+  await api.waitFor("!!document.querySelector('.summary')", "el resultado del quiz");
+  const quizEnd = await api.evaluate(`(() => ({
+    score: document.querySelector(".summary__score").textContent.replace(/\\s+/g, " ").trim(),
+    stars: Number(document.getElementById("stat-stars").textContent),
+    again: !!document.querySelector("[data-action=again]")
+  }))()`);
+  check(quizEnd.score === "10 de 10", "días: diez aciertos dan 10 de 10", quizEnd.score);
+  check(quizEnd.stars === starsStart + 10, "días: cada acierto suma una estrella", `${quizEnd.stars}`);
+  check(quizEnd.again, "días: el resultado ofrece otra ronda");
+  check(asked.size >= 2, "días: el quiz alterna los tipos de pregunta", [...asked].join(","));
+
+  /* ---- quiz: un fallo se marca ---- */
+
+  await api.click('[data-action="again"]');
+  await api.waitFor("!!document.querySelector('.option')", "otra ronda del quiz");
+  const wrongRound = await api.evaluate(READ_DAY_ROUND);
+  const wrongExpected = dayAnswer(wrongRound);
+  const wrongPick = wrongRound.options.find((option) => option !== wrongExpected);
+  const starsBeforeMiss = Number(await api.text("#stat-stars"));
+  await pickDayOption(api, wrongPick);
+  await sleep(80);
+  const miss = await api.evaluate(READ_QUIZ_STEP);
+  check(
+    miss.bad === 1 && miss.tone === "bad" && miss.ok,
+    "días: la respuesta equivocada se marca en rojo y se enseña la buena",
+    JSON.stringify(miss)
+  );
+  check(
+    Number(await api.text("#stat-stars")) === starsBeforeMiss,
+    "días: un fallo no da estrella"
+  );
+  await api.click('[data-action="home"]');
+
+  /* ---- escucha ---- */
+
+  await api.click('[data-action="listen"]');
+  await api.waitFor("!!document.querySelector('.prompt [data-say]')", "el modo Escucha");
+  const listen = await api.evaluate(READ_DAY_ROUND);
+  const listenClip = await playedClip(api, "dias", listen.say);
+  check(
+    listenClip.ordered && listenClip.readyState >= 3,
+    "días: Escucha suena al empezar la ronda",
+    JSON.stringify(listenClip)
+  );
+  check(
+    listen.options.length === 4 && listen.options.includes(listen.say),
+    "días: en Escucha se elige cómo se escribe el día",
+    JSON.stringify(listen.options)
+  );
+  await pickDayOption(api, listen.say);
+  await sleep(80);
+  check((await api.evaluate(READ_QUIZ_STEP)).ok, "días: Escucha corrige la palabra escrita");
+  await api.click('[data-action="home"]');
+
+  /* ---- frases ---- */
+
+  await api.click('[data-action="phrase"]');
+  await api.waitFor("!!document.querySelector('.prompt [data-kind=phrase]')", "el modo Frases");
+  const phrase = await api.evaluate(READ_DAY_ROUND);
+  const phraseClip = await playedClip(api, "dias", phrase.say, "-phrase");
+  check(
+    phraseClip.ordered && phraseClip.readyState >= 3,
+    "días: Frases suena la frase entera",
+    JSON.stringify(phraseClip)
+  );
+  await pickDayOption(api, phrase.say);
+  await sleep(80);
+  check((await api.evaluate(READ_QUIZ_STEP)).ok, "días: Frases corrige el día que nombra");
+  await api.click('[data-action="home"]');
+
+  /* ---- parejas ---- */
+
+  await api.click('[data-action="memory"]');
+  await api.waitFor("document.querySelectorAll('.memory-card').length === 12", "las 12 cartas de parejas");
+  const memoryCards = await api.evaluate(`document.querySelectorAll(".memory-card").length`);
+  check(memoryCards === 12, "días: doce cartas (seis parejas)", `${memoryCards}`);
+  await api.shot("dias-04-parejas");
+
+  let mismatch = null;
+  let reset = null;
+  for (let attempt = 0; attempt < 3 && !mismatch; attempt += 1) {
+    const first = attempt * 2;
+    await api.click(`[data-action="flip"][data-index="${first}"]`);
+    await api.click(`[data-action="flip"][data-index="${first + 1}"]`);
+    await sleep(250);
+    const locked = await api.evaluate(`(() => ({
+      announce: document.querySelector(".lead[role=status]").textContent.trim(),
+      open: document.querySelectorAll(".memory-card.is-open").length,
+      done: document.querySelectorAll(".memory-card.is-done").length
+    }))()`);
+    await sleep(1000);
+    reset = await api.evaluate(`(() => ({
+      open: document.querySelectorAll(".memory-card.is-open").length,
+      done: document.querySelectorAll(".memory-card.is-done").length
+    }))()`);
+    if (/No era pareja/.test(locked.announce)) mismatch = locked;
+  }
+  check(
+    mismatch && /No era pareja/.test(mismatch.announce),
+    "días: dos cartas que no emparejan se avisan mientras están destapadas",
+    JSON.stringify(mismatch)
+  );
+  check(
+    reset && reset.open === 0,
+    "días: tras el fallo las cartas vuelven a estar boca abajo",
+    JSON.stringify(reset)
+  );
+  await api.click('[data-action="home"]');
+
+  /* ---- arcade ---- */
+
+  await api.click('[data-action="arcade"]');
+  await api.waitFor("!!document.querySelector('[data-arcade-canvas]')", "el arcade");
+  const painted = await api.evaluate(`(() => {
+    const canvas = document.querySelector("[data-arcade-canvas]");
+    const ctx = canvas.getContext("2d");
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const seen = new Set();
+    for (let index = 0; index < data.length; index += 4 * 997) {
+      seen.add(data[index] + "," + data[index + 1] + "," + data[index + 2]);
+    }
+    return seen.size;
+  })()`);
+  check(painted > 3, "arcade: la pista se dibuja en el canvas", `${painted} colores`);
+
+  const opening = await api.evaluate(`(() => ({
+    overlay: !document.querySelector("[data-arcade-overlay]").hidden,
+    title: document.querySelector("[data-arcade-overlay-title]").textContent.trim(),
+    button: document.querySelector("[data-arcade-start]").textContent.trim(),
+    target: document.querySelector("[data-arcade-target]").textContent.trim(),
+    spanish: ${JSON.stringify(DAY_LIST.map((day) => day.es))}.includes(
+      document.querySelector("[data-arcade-target]").textContent.trim()),
+    pad: document.querySelectorAll("[data-arcade-move]").length,
+    hint: document.querySelector(".arcade__hint").textContent.trim()
+  }))()`);
+  check(opening.overlay && opening.button === "Jugar", "arcade: el juego espera con su botón Jugar", JSON.stringify(opening));
+  check(opening.spanish, "arcade: el objetivo es un día en español", opening.target);
+  check(opening.pad === 2, "arcade: hay dos botones táctiles", `${opening.pad}`);
+  check(/← →/.test(opening.hint), "arcade: se explican los controles", opening.hint);
+
+  const prevented = await arcadeKey(api, "ArrowRight", true);
+  await sleep(120);
+  await arcadeKey(api, "ArrowRight", false);
+  check(prevented, "arcade: las flechas no hacen scroll en la página");
+
+  await api.click("[data-arcade-start]");
+  await sleep(200);
+  const started = await arcadeState(api);
+  check(
+    started && started.running && !started.paused && started.score === 0 && started.lives === 3,
+    "arcade: Jugar empieza la partida con tres vidas",
+    JSON.stringify(started)
+  );
+  check(
+    await api.evaluate("document.querySelector('[data-arcade-overlay]').hidden"),
+    "arcade: al jugar se quita la capa de espera"
+  );
+  await api.shot("dias-05-arcade");
+
+  const movedFrom = (await arcadeState(api)).paddleX;
+  await api.click('[data-arcade-move="-1"]');
+  await sleep(200);
+  const movedTo = (await arcadeState(api)).paddleX;
+  check(movedTo < movedFrom, "arcade: el botón táctil mueve la barra", `${movedFrom} → ${movedTo}`);
+
+  const dragged = await placePaddle(api, 60);
+  check(
+    dragged !== null && Math.abs(dragged - 60) <= 2,
+    "arcade: arrastrar por la pista lleva la barra al punto tocado",
+    `${dragged}`
+  );
+
+  await api.click("[data-arcade-pause]");
+  await sleep(120);
+  const paused = await api.evaluate(`(() => ({
+    state: document.querySelector("[data-arcade]").__arcade.state(),
+    overlay: !document.querySelector("[data-arcade-overlay]").hidden,
+    label: document.querySelector("[data-arcade-pause]").textContent.trim()
+  }))()`);
+  check(
+    paused.state.paused && paused.overlay && paused.label === "Seguir",
+    "arcade: la pausa para el juego y ofrece seguir",
+    JSON.stringify(paused)
+  );
+  await api.click("[data-arcade-pause]");
+  await sleep(120);
+  check(!(await arcadeState(api)).paused, "arcade: seguir reanuda la partida");
+
+  const targetBefore = (await arcadeState(api)).target.fr;
+  const caught = await catchTarget(api);
+  check(caught && caught.score >= 1, "arcade: atrapar el día correcto suma un punto", JSON.stringify(caught));
+  check(caught.score >= 1 && caught.target.fr !== targetBefore, "arcade: al acertar cambia el objetivo", `${targetBefore} → ${caught.target.fr}`);
+
+  const livesBefore = caught.lives;
+  let escaped = await letTargetEscape(api);
+  if (escaped.running && escaped.lives === livesBefore) escaped = await letTargetEscape(api);
+  check(
+    escaped.lives < livesBefore,
+    "arcade: dejar escapar el objetivo cuesta una vida",
+    JSON.stringify({ livesBefore, escaped })
+  );
+  check(
+    /vidas|Sin vidas/.test(await api.text("[data-arcade-status]")),
+    "arcade: el marcador avisa de las vidas que quedan",
+    await api.text("[data-arcade-status]")
+  );
+
+  // Se juega hasta el final: la partida termina y las estrellas se guardan.
+  let over = escaped;
+  for (let attempt = 0; attempt < 3 && over.running; attempt += 1) {
+    over = await letTargetEscape(api);
+  }
+  const ending = await api.evaluate(`(() => ({
+    state: document.querySelector("[data-arcade]").__arcade.state(),
+    title: document.querySelector("[data-arcade-overlay-title]").textContent.trim(),
+    overlay: !document.querySelector("[data-arcade-overlay]").hidden,
+    stored: localStorage.getItem("acp.frances.dias")
+  }))()`);
+  check(
+    ending.state.over && ending.overlay && /¡Fin!/.test(ending.title),
+    "arcade: sin vidas la partida termina y se anuncia",
+    JSON.stringify(ending)
+  );
+  check(ending.stored !== null, "arcade: el final guarda el progreso", ending.stored);
+
+  await api.click("[data-arcade-start]");
+  await sleep(200);
+  const restarted = await arcadeState(api);
+  check(
+    restarted.running && restarted.score === 0 && restarted.lives === 3,
+    "arcade: Otra vez reinicia la partida",
+    JSON.stringify(restarted)
+  );
+
+  await api.click('[data-action="home"]');
+  check(
+    (await api.evaluate("document.querySelectorAll('.arcade').length")) === 0,
+    "arcade: al volver al menú el juego se desmonta"
+  );
+}
+
 /* ---------------------------------------------------------------- portal ---- */
 
 async function portal(api) {
@@ -911,18 +1392,19 @@ async function portal(api) {
     };
   })()`);
 
-  check(data.count === "2 actividades", "portal: Francés cuenta 2 actividades", data.count);
-  check(data.cards.length === 2, "portal: dos tarjetas en Francés", JSON.stringify(data.cards));
-  check(data.cards.every((card) => card.tag === "A"), "portal: las dos tarjetas son enlaces");
+  check(data.count === "3 actividades", "portal: Francés cuenta 3 actividades", data.count);
+  check(data.cards.length === 3, "portal: tres tarjetas en Francés", JSON.stringify(data.cards));
+  check(data.cards.every((card) => card.tag === "A"), "portal: las tres tarjetas son enlaces");
   check(data.cards.every((card) => !card.soon), "portal: no queda ninguna tarjeta «Pronto»");
   check(
-    data.cards.map((card) => card.title).join(",") === "Colores,Números del 1 al 30",
-    "portal: los títulos son Colores y Números del 1 al 30",
+    data.cards.map((card) => card.title).join(",") === "Colores,Números del 1 al 30,Días de la semana",
+    "portal: los títulos son Colores, Números del 1 al 30 y Días de la semana",
     data.cards.map((card) => card.title).join(",")
   );
   check(
     data.cards[0].href === "primaria/5/frances/colores/index.html" &&
-      data.cards[1].href === "primaria/5/frances/numeros/index.html",
+      data.cards[1].href === "primaria/5/frances/numeros/index.html" &&
+      data.cards[2].href === "primaria/5/frances/dias/index.html",
     "portal: los enlaces apuntan a las páginas nuevas",
     JSON.stringify(data.cards.map((card) => card.href))
   );
@@ -957,6 +1439,7 @@ async function mobile(api) {
   for (const [name, url, ready] of [
     ["colores", PAGES.colores, "document.querySelectorAll('.mode').length === 5"],
     ["numeros", PAGES.numeros, "document.querySelectorAll('.mode').length === 5"],
+    ["dias", PAGES.dias, "document.querySelectorAll('.mode').length === 6"],
     ["portal", PAGES.portal, "document.querySelectorAll('.subject').length === 2"]
   ]) {
     await api.goto(url, ready);
@@ -1023,6 +1506,45 @@ async function withoutClips() {
     await api.click('[data-action="home"]');
     await api.click('[data-action="quiz"]');
     await api.waitFor("!!document.querySelector('.option')", "el quiz funciona sin grabaciones");
+
+    // Los días, sin su carpeta de audio: el arcade tiene que seguir jugable.
+    const scratchDays = await mkdtemp(join(homedir(), "frances-dias-sin-audio-"));
+    for (const [source, target] of [
+      ["dias/index.html", "index.html"],
+      ["dias/datos.js", "datos.js"],
+      ["dias/arcade.js", "arcade.js"]
+    ]) {
+      await copyFile(join(here, source), join(scratchDays, target));
+    }
+    await api.goto(`file://${join(scratchDays, "index.html")}`, "document.querySelectorAll('.mode').length === 6");
+    const diasState = await api.evaluate(`(() => ({
+      listen: document.querySelector(".mode--listen").disabled,
+      phrase: document.querySelector(".mode--phrase").disabled,
+      arcade: document.querySelector(".mode--arcade").disabled,
+      banner: !!document.querySelector(".banner")
+    }))()`);
+    check(
+      diasState.listen && diasState.phrase,
+      "días sin grabaciones: Escucha y Frases se apagan",
+      JSON.stringify(diasState)
+    );
+    check(
+      !diasState.arcade && diasState.banner,
+      "días sin grabaciones: el arcade sigue disponible y se avisa",
+      JSON.stringify(diasState)
+    );
+    await api.click('[data-action="arcade"]');
+    await api.waitFor("!!document.querySelector('[data-arcade-canvas]')", "el arcade sin grabaciones");
+    await api.click("[data-arcade-start]");
+    await sleep(200);
+    const noSoundGame = await arcadeState(api);
+    check(
+      noSoundGame && noSoundGame.running,
+      "días sin grabaciones: el arcade se juega igual",
+      JSON.stringify(noSoundGame)
+    );
+    await rm(scratchDays, { recursive: true, force: true });
+
     check(api.consoleErrors.length === 0, "sin grabaciones: ningún error de consola", JSON.stringify(api.consoleErrors.slice(0, 3)));
     await rm(scratch, { recursive: true, force: true });
   } finally {
@@ -1038,6 +1560,7 @@ try {
   await colorsPhrases(api);
   await numbers(api);
   await numbersPhrases(api);
+  await days(api);
   await portal(api);
   await mobile(api);
   check(
