@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Generates the recordings of the two French activities with Microsoft Edge
+ * Generates the recordings of the French activities with Microsoft Edge
  * neural voices (via the msedge-tts package) and compresses them with ffmpeg.
  *
  *   npm install                (once, needs internet)
@@ -14,6 +14,8 @@
  *   colores/assets/audio/rouge-phrase.mp3
  *   numeros/assets/audio/vingt-et-un.mp3
  *   numeros/assets/audio/vingt-et-un-phrase.mp3
+ *   dias/assets/audio/lundi.mp3
+ *   dias/assets/audio/lundi-phrase.mp3
  *
  * The words and sentences are read from each activity's datos.js, the same
  * file the page uses, so the recordings can never drift from what is shown.
@@ -46,11 +48,13 @@ try {
 
 const COLOR_LIST = requireFrom(join(activityRoot, "colores", "datos.js"));
 const NUMBER_LIST = requireFrom(join(activityRoot, "numeros", "datos.js"));
+const DAY_LIST = requireFrom(join(activityRoot, "dias", "datos.js"));
 
 /** Items of one activity, with the two clips every item needs. */
 const ACTIVITIES = [
   { name: "colores", items: COLOR_LIST },
-  { name: "numeros", items: NUMBER_LIST }
+  { name: "numeros", items: NUMBER_LIST },
+  { name: "dias", items: DAY_LIST }
 ];
 
 const VOICE = process.env.TTS_VOICE || "fr-FR-DeniseNeural";
