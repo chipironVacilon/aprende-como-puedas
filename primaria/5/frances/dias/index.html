@@ -1,0 +1,1405 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Los días de la semana en francés · Francés para 5º de Primaria</title>
+<meta name="description" content="Actividad para aprender los días de la semana en francés: tarjetas, quiz, parejas, escritura, escucha, frases y un juego arcade. Se abre en el navegador, sin instalar nada y sin conexión.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#fff7e8">
+<link rel="stylesheet" href="../../../../assets/theme.css">
+<style>
+  :root {
+    /* Los tokens base (bg, card, line, ink, muted, radius, shadow, gold, ok, bad)
+       viven en assets/theme.css. Aqui solo los acentos de esta actividad. */
+    --study: #12b886;
+    --quiz: #7b5cff;
+    --memory: #e0a200;
+    --listen: #ff7a45;
+    --phrase: #ff5c8a;
+    --arcade: #0f9fc4;
+    --accent: #2fa8ff;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { margin: 0; min-height: 100%; }
+
+  body {
+    color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 17px;
+    line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  button, input { font: inherit; color: inherit; }
+
+  :focus-visible {
+    outline: 4px solid var(--morado-ink);
+    outline-offset: 3px;
+    border-radius: 14px;
+  }
+
+  .app {
+    width: min(100%, 760px);
+    margin: 0 auto;
+    padding: 18px 16px calc(30px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- topbar ---------- */
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin-left: -6px;
+    padding: 6px 12px 6px 6px;
+    border-radius: 14px;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .brand:hover { background: var(--hover); }
+
+  .brand__logo {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--accent) 24%, transparent);
+    font-size: 1.1rem;
+  }
+
+  .brand__text { display: grid; gap: 1px; min-width: 0; }
+
+  .brand__eyebrow {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .brand__name { font-size: 1.02rem; font-weight: 800; letter-spacing: -0.01em; }
+
+  .stats { display: flex; gap: 8px; margin-left: auto; }
+
+  .stat {
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--muted);
+    font-size: 0.86rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .stat b { color: var(--ink); }
+
+  /* ---------- screens ---------- */
+
+  .view { display: grid; gap: 16px; }
+  .view:focus { outline: none; }
+
+  .hero { display: grid; gap: 8px; }
+
+  .eyebrow {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(1.6rem, 6.4vw, 2.2rem);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--morado-ink);
+  }
+
+  .lead {
+    margin: 0;
+    max-width: 54ch;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .lead b { color: var(--ink); }
+
+  .banner {
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 14px;
+    background: var(--fill);
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+
+  .banner b { color: var(--ink); }
+
+  .modes { display: grid; gap: 10px; }
+
+  @media (min-width: 560px) {
+    .modes { grid-template-columns: 1fr 1fr; }
+    /* Un número impar de modos deja el último a todo el ancho. */
+    .modes > .mode:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  }
+
+  .mode {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: var(--shadow);
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .mode:hover:not(:disabled) {
+    background: var(--card-strong);
+    border-color: var(--line-strong);
+    transform: translateY(-2px);
+  }
+
+  .mode:disabled { cursor: not-allowed; opacity: 0.55; box-shadow: none; }
+
+  .mode__icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--mode-color, var(--accent)) 22%, transparent);
+    font-size: 1.15rem;
+  }
+
+  .mode__body { display: grid; gap: 2px; min-width: 0; }
+  .mode__title { font-size: 1rem; font-weight: 800; }
+  .mode__desc { font-size: 0.82rem; color: var(--muted); }
+  .mode__go { margin-left: auto; color: var(--muted); font-weight: 800; }
+
+  .mode--study { --mode-color: var(--study); }
+  .mode--quiz { --mode-color: var(--quiz); }
+  .mode--memory { --mode-color: var(--memory); }
+  .mode--listen { --mode-color: var(--listen); }
+  .mode--phrase { --mode-color: var(--phrase); }
+  .mode--arcade { --mode-color: var(--arcade); }
+
+  .screen-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .back:hover { background: var(--card-strong); }
+
+  .screen-head h1 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .screen-head h1:focus { outline: none; }
+
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .progress b { color: var(--ink); }
+
+  .bar {
+    flex: 1 1 auto;
+    min-width: 40px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--fill);
+    overflow: hidden;
+  }
+
+  .bar > i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--gold-ink), var(--morado-ink));
+    transition: width 0.25s ease;
+  }
+
+  .card {
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: var(--shadow);
+  }
+
+  .prompt {
+    display: grid;
+    gap: 10px;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .prompt__word {
+    margin: 0;
+    font-size: clamp(1.5rem, 7vw, 2.2rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+
+  .prompt__arrow { color: var(--morado-ink); }
+
+  .prompt__question { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+  .speak {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card-strong);
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .speak:hover { background: var(--hover); }
+
+  .options { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+
+  .option {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 64px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    font-size: 1.02rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .option:hover:not(:disabled) {
+    background: var(--card-strong);
+    border-color: var(--line-strong);
+    transform: translateY(-1px);
+  }
+
+  .option:disabled { cursor: default; opacity: 0.6; }
+
+  .option.is-ok {
+    background: color-mix(in srgb, var(--ok) 18%, transparent);
+    border-color: var(--ok);
+    color: var(--ok);
+    opacity: 1;
+  }
+
+  .option.is-bad {
+    background: color-mix(in srgb, var(--bad) 16%, transparent);
+    border-color: var(--bad);
+    color: var(--bad);
+    opacity: 1;
+  }
+
+  .feedback {
+    display: grid;
+    gap: 4px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--fill);
+    font-size: 0.9rem;
+  }
+
+  .feedback strong { font-size: 0.98rem; }
+  .feedback b { color: var(--ink); }
+  .feedback[data-tone="ok"] { border-color: color-mix(in srgb, var(--ok) 55%, transparent); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+  .feedback[data-tone="bad"] { border-color: color-mix(in srgb, var(--bad) 55%, transparent); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+
+  .primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--morado-ink);
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+
+  .primary:hover { filter: brightness(1.06); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  /* ---------- tarjetas de los días ---------- */
+
+  .days-grid {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+
+  .day-card {
+    display: grid;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+  }
+
+  .day-card:hover { background: var(--card-strong); }
+
+  .day-card__main {
+    display: grid;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .day-card__main:focus-visible { outline-offset: 5px; }
+
+  .day-card__num {
+    justify-self: center;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--outline);
+    border-radius: 50%;
+    background: var(--gold);
+    font-size: 0.9rem;
+    font-weight: 900;
+  }
+
+  .day-card__fr { font-size: 1.12rem; font-weight: 900; letter-spacing: -0.01em; }
+  .day-card__short { font-size: 0.74rem; color: var(--muted); font-weight: 700; }
+  .day-card__es { font-size: 0.82rem; color: var(--muted); }
+
+  .phrase {
+    display: grid;
+    gap: 2px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--fill);
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .phrase:hover { background: var(--hover); }
+
+  .phrase__fr { line-height: 1.25; }
+
+  .phrase__es {
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-style: italic;
+    font-weight: 600;
+  }
+
+  .feedback__phrase {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+
+  .week-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 14px;
+    background: var(--fill);
+    font-size: 0.82rem;
+    font-weight: 800;
+  }
+
+  .week-strip__day {
+    padding: 4px 9px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--card);
+  }
+
+  .week-strip__sep { color: var(--muted); font-weight: 900; }
+
+  /* ---------- parejas ---------- */
+
+  .memory-grid {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .memory-card {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 3 / 4;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+    font-size: 0.86rem;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease;
+  }
+
+  .memory-card:hover { background: var(--card-strong); }
+  .memory-card.is-open { background: var(--hover); }
+  .memory-card.is-done { border-color: color-mix(in srgb, var(--ok) 55%, transparent); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+  .memory-card__back { font-size: 1.4rem; opacity: 0.6; }
+  .memory-card__es { color: var(--muted); font-size: 0.78rem; }
+
+  .summary { display: grid; gap: 6px; justify-items: center; text-align: center; }
+
+  .summary__score {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .summary__score b { font-size: 2.6rem; color: var(--ink); letter-spacing: -0.03em; }
+
+  .summary__message { margin: 0; font-size: 1.15rem; font-weight: 800; }
+
+  /* ---------- arcade ---------- */
+
+  .arcade { display: grid; gap: 12px; }
+
+  .arcade__hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .arcade__target {
+    flex: 1 1 180px;
+    display: grid;
+    gap: 2px;
+    padding: 9px 14px;
+    border: 2px solid var(--outline);
+    border-radius: 16px;
+    background: var(--tint);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .arcade__label {
+    font-size: 0.66rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .arcade__day { font-size: 1.45rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; }
+
+  .arcade__meters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .arcade__meter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border: 2px solid var(--outline);
+    border-radius: 999px;
+    background: var(--card);
+    box-shadow: 2px 2px 0 var(--shadow-soft);
+    font-size: 0.84rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .arcade__meter b { font-size: 1rem; }
+
+  .arcade__stage {
+    position: relative;
+    border: 2px solid var(--outline);
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--tint);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .arcade__canvas { display: block; width: 100%; height: auto; touch-action: none; }
+
+  .arcade__canvas:focus-visible { outline-offset: -6px; }
+
+  .arcade__overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 10px;
+    padding: 18px;
+    text-align: center;
+    background: color-mix(in srgb, var(--card) 90%, transparent);
+  }
+
+  .arcade__overlay[hidden] { display: none; }
+
+  .arcade__overlay-title { margin: 0; font-size: 1.2rem; font-weight: 900; letter-spacing: -0.01em; }
+
+  .arcade__overlay-note {
+    margin: 0;
+    max-width: 34ch;
+    color: var(--muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .arcade__hint { margin: 0; color: var(--muted); font-size: 0.8rem; font-weight: 600; text-align: center; }
+
+  .arcade__pad { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .arcade__key {
+    padding: 14px;
+    border: 2px solid var(--outline);
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: 3px 3px 0 var(--outline);
+    font-size: 1.3rem;
+    font-weight: 900;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .arcade__key:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--outline); }
+
+  .arcade__status {
+    min-height: 1.3em;
+    margin: 0;
+    color: var(--ink);
+    font-size: 0.86rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .arcade__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .footnote {
+    margin: 22px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  @media (max-width: 460px) {
+    .options { grid-template-columns: 1fr; }
+    .memory-grid { gap: 6px; }
+    .memory-card { font-size: 0.78rem; border-radius: 12px; }
+    .brand__eyebrow { display: none; }
+    .stat { padding: 5px 10px; font-size: 0.8rem; }
+    .arcade__day { font-size: 1.25rem; }
+    .arcade__meters { margin-left: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+
+  /* ---------- capa de tema sticker ---------- */
+  .brand,
+  .stat {
+    border: 2px solid var(--outline);
+    box-shadow: 2px 2px 0 var(--shadow-soft);
+  }
+
+  .brand:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--shadow-soft); }
+
+  .mode { border: 2px solid var(--outline); box-shadow: 3px 3px 0 var(--shadow-soft); }
+
+  .mode:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--shadow-soft); }
+
+  .speak { border: 2px solid var(--outline); }
+
+  .option { border: 2px solid var(--line-strong); box-shadow: 2px 2px 0 var(--shadow-soft); }
+
+  .memory-card { border: 2px solid var(--outline); }
+
+  .day-card { border: 2px solid var(--outline); box-shadow: 2px 2px 0 var(--shadow-soft); }
+
+  .primary {
+    border: 2px solid var(--outline);
+    box-shadow: 3px 3px 0 var(--outline);
+  }
+
+  .primary:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--outline); }
+
+  .back { border: 2px solid var(--outline); box-shadow: 2px 2px 0 var(--shadow-soft); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="../../../../index.html" aria-label="Volver al menú del proyecto">
+      <span class="brand__logo" aria-hidden="true">📅</span>
+      <span class="brand__text">
+        <span class="brand__eyebrow">Francés · 5º</span>
+        <span class="brand__name">Días de la semana</span>
+      </span>
+    </a>
+    <div class="stats" aria-label="Tu progreso">
+      <span class="stat" title="Estrellas conseguidas">⭐ <b id="stat-stars">0</b></span>
+      <span class="stat" title="Mejor racha de aciertos">🔥 <b id="stat-streak">0</b></span>
+    </div>
+  </header>
+
+  <main id="view" class="view" tabindex="-1"></main>
+
+  <audio id="audio" preload="auto"></audio>
+
+  <p class="footnote" id="footnote"></p>
+</div>
+
+<script src="datos.js"></script>
+<script src="arcade.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // Los días viven en datos.js, el mismo fichero del que salen las
+  // grabaciones: así la página y el audio no se pueden separar.
+  const KEY = "acp.frances.dias";
+  const PROBE_WORD = DAYS[0].fr;
+  const QUIZ_LENGTH = 10;
+  const PAIRS = 6;
+
+  const view = document.getElementById("view");
+  const starsEl = document.getElementById("stat-stars");
+  const streakEl = document.getElementById("stat-streak");
+  const footnote = document.getElementById("footnote");
+
+  const profile = loadProfile();
+  const timers = new Set();
+  const state = { screen: "home", quiz: null, memory: null, arcade: null };
+
+  /* ---------- progreso ---------- */
+
+  function loadProfile() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY));
+      if (raw && typeof raw === "object") {
+        return { stars: Number(raw.stars) || 0, best: Number(raw.best) || 0 };
+      }
+    } catch (error) {
+      // Sin almacenamiento (o con él bloqueado) se juega igual: no se guarda.
+    }
+    return { stars: 0, best: 0 };
+  }
+
+  function saveProfile() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(profile));
+    } catch (error) {
+      // Igual que arriba: el progreso se queda sólo en esta visita.
+    }
+  }
+
+  function paintStats() {
+    starsEl.textContent = profile.stars;
+    streakEl.textContent = profile.best;
+  }
+
+  /* ---------- sonido ---------- */
+
+  // Un solo reproductor para todas las grabaciones de la actividad.
+  const Sonido = {
+    element: document.getElementById("audio"),
+    // null = todavía no sabemos si las grabaciones están; false = faltan.
+    available: null,
+
+    slug(word) {
+      return word.replace(/\s+/g, "-");
+    },
+
+    play(word, kind) {
+      const element = this.element;
+      element.pause();
+      element.src = `assets/audio/${this.slug(word)}${kind === "phrase" ? "-phrase" : ""}.mp3`;
+      try {
+        element.currentTime = 0;
+      } catch (error) {
+        // Algunos navegadores no dejan fijar el tiempo antes de cargar.
+      }
+      const playing = element.play();
+      if (playing && typeof playing.catch === "function") playing.catch(() => {});
+      return true;
+    },
+
+    // Una sola grabación de prueba dice si la carpeta assets está en su sitio.
+    check(firstWord, onResult) {
+      const probe = new Audio(`assets/audio/${this.slug(firstWord)}.mp3`);
+      probe.preload = "auto";
+      probe.addEventListener("loadedmetadata", () => onResult(true), { once: true });
+      probe.addEventListener("error", () => onResult(false), { once: true });
+    }
+  };
+
+  function initSound() {
+    Sonido.check(PROBE_WORD, (available) => {
+      Sonido.available = available;
+      paintNote();
+      if (state.screen === "home") renderHome();
+    });
+  }
+
+  function paintNote() {
+    if (Sonido.available === false) {
+      footnote.textContent =
+        "No encontramos las grabaciones (¿está la carpeta assets junto a index.html?). " +
+        "Las actividades funcionan igual, pero sin sonido.";
+      return;
+    }
+    footnote.textContent =
+      "El sonido usa grabaciones incluidas con la actividad: no hace falta conexión. " +
+      "Toca una tarjeta para volver a escucharla.";
+  }
+
+  /* ---------- utilidades ---------- */
+
+  const random = (limit) => Math.floor(Math.random() * limit);
+  const pick = (list) => list[random(list.length)];
+
+  function shuffle(list) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = random(i + 1);
+      const swap = copy[i];
+      copy[i] = copy[j];
+      copy[j] = swap;
+    }
+    return copy;
+  }
+
+  function later(callback, ms) {
+    const id = setTimeout(() => {
+      timers.delete(id);
+      callback();
+    }, ms);
+    timers.add(id);
+  }
+
+  function clearTimers() {
+    timers.forEach((id) => clearTimeout(id));
+    timers.clear();
+  }
+
+  function renderScreen(html, focusSelector) {
+    clearTimers();
+    view.innerHTML = html;
+    const target = focusSelector ? view.querySelector(focusSelector) : null;
+    if (target) target.focus();
+    else view.focus();
+  }
+
+  function stopArcade() {
+    if (state.arcade) {
+      state.arcade.destroy();
+      state.arcade = null;
+    }
+  }
+
+  /* ---------- pantallas ---------- */
+
+  function modeCard(action, icon, title, description, disabled) {
+    return `
+      <button class="mode mode--${action}" data-action="${action}"${disabled ? " disabled" : ""}>
+        <span class="mode__icon" aria-hidden="true">${icon}</span>
+        <span class="mode__body">
+          <span class="mode__title">${title}</span>
+          <span class="mode__desc">${description}</span>
+        </span>
+        <span class="mode__go" aria-hidden="true">→</span>
+      </button>`;
+  }
+
+  function homeHtml() {
+    const canListen = Sonido.available !== false;
+    return `
+      <section class="hero">
+        <p class="eyebrow">Francés · 5º de Primaria</p>
+        <h1>Los <em>días</em> de la semana</h1>
+        <p class="lead">Siete días en francés, con su traducción y una frase para cada uno.
+          Elige cómo quieres practicar: mirar, elegir, emparejar, escuchar o jugar.</p>
+      </section>
+      ${canListen ? "" : `
+      <div class="banner" role="status">
+        <span aria-hidden="true">🔈</span>
+        <span>No encontramos las grabaciones de esta actividad: se puede jugar a todo
+          menos a <b>Escucha</b> y <b>Frases</b>. Copia la carpeta <b>assets</b> junto a index.html.</span>
+      </div>`}
+      <div class="modes">
+        ${modeCard("study", "🃏", "Tarjetas", "Los siete días, en orden, con su frase")}
+        ${modeCard("quiz", "⚡", "Quiz", "Diez preguntas sobre los días")}
+        ${modeCard("memory", "🧩", "Parejas", "Empareja cada día con su traducción")}
+        ${modeCard("listen", "🎧", "Escucha", canListen ? "Oye el día en francés y elige cómo se escribe" : "Faltan las grabaciones de esta actividad", !canListen)}
+        ${modeCard("phrase", "🗣️", "Frases", canListen ? "Escucha una frase y encuentra el día que nombra" : "Faltan las grabaciones de esta actividad", !canListen)}
+        ${modeCard("arcade", "👾", "Arcade", "Atrapa el día en francés antes de que se escape")}
+      </div>`;
+  }
+
+  function weekStripHtml() {
+    return `
+      <p class="week-strip">
+        ${DAYS.map((day) => `<span class="week-strip__day">${day.fr}</span>`)
+          .join('<span class="week-strip__sep" aria-hidden="true">→</span>')}
+        <span class="week-strip__sep" aria-hidden="true">→</span>
+        <span class="week-strip__day">lundi</span>
+      </p>`;
+  }
+
+  function studyHtml() {
+    return `
+      <div class="screen-head">
+        <button class="back" data-action="home">← Menú</button>
+        <h1 tabindex="-1">Tarjetas</h1>
+      </div>
+      <p class="lead">Toca un día para escuchar cómo se dice, o su frase para oírla entera.</p>
+      ${weekStripHtml()}
+      <div class="days-grid">
+        ${DAYS.map((day) => `
+          <article class="day-card">
+            <button class="day-card__main" data-action="speak" data-say="${day.fr}"
+              aria-label="${day.fr}, ${day.es}">
+              <span class="day-card__num" aria-hidden="true">${day.n}</span>
+              <span class="day-card__fr">${day.fr}</span>
+              <span class="day-card__short" aria-hidden="true">${day.short}</span>
+              <span class="day-card__es">${day.es}</span>
+            </button>
+            <button class="phrase" data-action="speak" data-say="${day.fr}" data-kind="phrase"
+              aria-label="Escuchar la frase: ${day.phrase.fr} ${day.phrase.es}">
+              <span class="phrase__fr"><span aria-hidden="true">🔊</span> ${day.phrase.fr}</span>
+              <span class="phrase__es">${day.phrase.es}</span>
+            </button>
+          </article>`).join("")}
+      </div>
+      <p class="lead">En francés la semana empieza en <b>lundi</b> y los días se escriben
+        con minúscula. <i>Le lundi</i> significa «los lunes», todos los lunes.</p>`;
+  }
+
+  /* ---------- quiz y escucha ---------- */
+
+  const MODE_TITLES = { quiz: "Quiz", listen: "Escucha", phrase: "Frases" };
+
+  function dayAfter(day) {
+    return DAYS[day.n % DAYS.length];
+  }
+
+  function newRound(mode) {
+    const types = {
+      quiz: ["fr-es", "es-fr", "next-fr"],
+      listen: ["listen-fr"],
+      phrase: ["phrase-fr"]
+    };
+    const type = pick(types[mode]);
+    const shown = pick(DAYS);
+    const answer = type === "next-fr" ? dayAfter(shown) : shown;
+    const others = shuffle(
+      DAYS.filter((day) => day.fr !== answer.fr && day.fr !== shown.fr)
+    ).slice(0, 3);
+    return { shown, answer, type, options: shuffle([answer, ...others]) };
+  }
+
+  // En el quiz de traducción se elige en el otro idioma; en el resto, en francés.
+  function keyOf(day, type) {
+    return type === "fr-es" ? day.es : day.fr;
+  }
+
+  function hasAudioPrompt(quiz) {
+    return quiz.mode === "listen" || quiz.mode === "phrase";
+  }
+
+  // En Escucha y en Frases la grabación suena al empezar la ronda.
+  function playPrompt(quiz) {
+    if (!quiz || quiz.answered) return;
+    if (quiz.mode === "listen") Sonido.play(quiz.round.shown.fr);
+    if (quiz.mode === "phrase") Sonido.play(quiz.round.shown.fr, "phrase");
+  }
+
+  function startQuiz(mode) {
+    stopArcade();
+    state.screen = mode;
+    state.memory = null;
+    state.quiz = {
+      index: 0,
+      total: QUIZ_LENGTH,
+      correct: 0,
+      streak: 0,
+      answered: false,
+      chosen: null,
+      mode,
+      round: newRound(mode)
+    };
+    renderQuiz({ focus: hasAudioPrompt(state.quiz) ? "[data-action='speak']" : ".option" });
+    playPrompt(state.quiz);
+  }
+
+  function promptHtml(round, mode) {
+    if (mode === "phrase") {
+      return `<button class="speak" data-action="speak" data-say="${round.shown.fr}" data-kind="phrase">
+        🔊 Escuchar la frase</button>`;
+    }
+    if (mode === "listen") {
+      return `<button class="speak" data-action="speak" data-say="${round.shown.fr}">
+        🔊 Escuchar otra vez</button>`;
+    }
+    if (round.type === "next-fr") {
+      return `<p class="prompt__word">${round.shown.fr}
+        <span class="prompt__arrow" aria-hidden="true">→</span></p>`;
+    }
+    if (round.type === "fr-es") {
+      return `<p class="prompt__word">${round.shown.fr}</p>`;
+    }
+    return `<p class="prompt__word">${round.shown.es}</p>`;
+  }
+
+  function questionText(round, mode) {
+    if (mode === "phrase") return "Escucha la frase y elige el día que nombra.";
+    if (mode === "listen") return "Escucha el día y elige cómo se escribe.";
+    if (round.type === "next-fr") return "¿Qué día viene después?";
+    if (round.type === "fr-es") return "¿Cómo se dice en español?";
+    return "¿Cómo se dice en francés?";
+  }
+
+  function optionHtml(option, round, quiz) {
+    const key = keyOf(option, round.type);
+    const answerKey = keyOf(round.answer, round.type);
+    const isRight = quiz.answered && key === answerKey;
+    const isChosen = quiz.answered && quiz.chosen === key;
+    const classes = ["option"];
+    if (isRight) classes.push("is-ok");
+    else if (isChosen) classes.push("is-bad");
+    return `<button class="${classes.join(" ")}" data-action="answer"
+      data-value="${key}"${quiz.answered ? " disabled" : ""}>${key}</button>`;
+  }
+
+  function feedbackHtml(quiz) {
+    if (!quiz.answered) return "";
+    const round = quiz.round;
+    const right = quiz.chosen === keyOf(round.answer, round.type);
+    const answer = round.answer;
+    const sentence = round.type === "next-fr"
+      ? `<b>${answer.fr}</b> es ${answer.es} y viene después de ${round.shown.fr}.`
+      : `<b>${answer.fr}</b> es ${answer.es}.`;
+    return `
+      <div class="feedback" data-tone="${right ? "ok" : "bad"}" aria-live="polite">
+        <strong>${right ? "¡Bien!" : "Casi…"}</strong>
+        <span>${sentence}</span>
+        <span class="feedback__phrase">${answer.phrase.fr} · ${answer.phrase.es}</span>
+      </div>
+      <div class="actions">
+        <button class="speak" data-action="speak" data-say="${answer.fr}" data-kind="phrase">
+          🔊 La frase
+        </button>
+        <button class="primary" data-action="next" data-autofocus>
+          ${quiz.index + 1 < quiz.total ? "Siguiente →" : "Ver resultado →"}
+        </button>
+      </div>`;
+  }
+
+  function quizHtml() {
+    const quiz = state.quiz;
+    const round = quiz.round;
+    return `
+      <div class="screen-head">
+        <button class="back" data-action="home">← Menú</button>
+        <h1 tabindex="-1">${MODE_TITLES[quiz.mode]}</h1>
+      </div>
+      <div class="progress">
+        <span>Pregunta <b>${quiz.index + 1}</b> de ${quiz.total}</span>
+        <span class="bar" aria-hidden="true">
+          <i style="width:${Math.round((quiz.index / quiz.total) * 100)}%"></i>
+        </span>
+        <span>🔥 ${quiz.streak}</span>
+      </div>
+      <div class="card prompt">
+        ${promptHtml(round, quiz.mode)}
+        <p class="prompt__question">${questionText(round, quiz.mode)}</p>
+      </div>
+      <div class="options">
+        ${round.options.map((option) => optionHtml(option, round, quiz)).join("")}
+      </div>
+      ${feedbackHtml(quiz)}`;
+  }
+
+  function renderQuiz(options) {
+    const focus = options && options.focus;
+    renderScreen(quizHtml(), focus || null);
+  }
+
+  function answer(value) {
+    const quiz = state.quiz;
+    if (!quiz || quiz.answered) return;
+    quiz.answered = true;
+    quiz.chosen = value;
+    if (value === keyOf(quiz.round.answer, quiz.round.type)) {
+      quiz.correct += 1;
+      quiz.streak += 1;
+      profile.stars += 1;
+      profile.best = Math.max(profile.best, quiz.streak);
+      saveProfile();
+      paintStats();
+    } else {
+      quiz.streak = 0;
+    }
+    if (quiz.mode === "listen") Sonido.play(quiz.round.shown.fr);
+    if (quiz.mode === "phrase") Sonido.play(quiz.round.shown.fr, "phrase");
+    renderQuiz({ focus: "[data-action='next']" });
+  }
+
+  function nextRound() {
+    const quiz = state.quiz;
+    if (!quiz) return;
+    if (quiz.index + 1 >= quiz.total) {
+      renderScreen(summaryHtml(), "[data-action='again']");
+      return;
+    }
+    quiz.index += 1;
+    quiz.answered = false;
+    quiz.chosen = null;
+    quiz.round = newRound(quiz.mode);
+    renderQuiz({ focus: hasAudioPrompt(quiz) ? "[data-action='speak']" : ".option" });
+    playPrompt(quiz);
+  }
+
+  function summaryHtml() {
+    const quiz = state.quiz;
+    const ratio = quiz.correct / quiz.total;
+    const message = ratio === 1
+      ? "¡Perfecto, todo bien!"
+      : ratio >= 0.7
+        ? "¡Muy bien!"
+        : ratio >= 0.4
+          ? "Vas cogiendo el ritmo"
+          : "Sigue practicando, ya verás";
+    return `
+      <div class="screen-head">
+        <button class="back" data-action="home">← Menú</button>
+        <h1 tabindex="-1">Resultado</h1>
+      </div>
+      <div class="card summary">
+        <p class="summary__score"><b>${quiz.correct}</b> de ${quiz.total}</p>
+        <p class="summary__message">${message}</p>
+        <p class="lead">${quiz.correct === 1
+          ? "Has ganado 1 estrella en esta ronda."
+          : `Has ganado ${quiz.correct} estrellas en esta ronda.`}</p>
+      </div>
+      <div class="actions">
+        <button class="primary" data-action="again" data-mode="${quiz.mode}">
+          Otra ronda →
+        </button>
+        <button class="back" data-action="home">Volver al menú</button>
+      </div>`;
+  }
+
+  /* ---------- parejas ---------- */
+
+  function startMemory() {
+    stopArcade();
+    state.screen = "memory";
+    state.quiz = null;
+    const chosen = shuffle(DAYS).slice(0, PAIRS);
+    const cards = shuffle(chosen.flatMap((day) => [
+      { key: day.fr, kind: "fr", day },
+      { key: day.fr, kind: "es", day }
+    ]));
+    state.memory = {
+      cards,
+      open: [],
+      done: new Set(),
+      moves: 0,
+      locked: false,
+      finished: false,
+      earned: 0,
+      announce: "",
+      focus: null
+    };
+    renderScreen(memoryHtml(), "h1");
+  }
+
+  function memoryCardHtml(card, index, game) {
+    const isDone = game.done.has(index);
+    const isOpen = isDone || game.open.includes(index);
+    if (!isOpen) {
+      return `<button class="memory-card" data-action="flip" data-index="${index}"
+        aria-label="Carta boca abajo, ${index + 1} de ${game.cards.length}">
+        <span class="memory-card__back" aria-hidden="true">?</span>
+      </button>`;
+    }
+    const face = card.kind === "es"
+      ? `<span class="memory-card__es">${card.day.es}</span>`
+      : `<span>${card.day.fr}</span>`;
+    const label = card.kind === "es" ? `El día ${card.day.es}` : card.day.fr;
+    return `<button class="memory-card ${isDone ? "is-done" : "is-open"}"
+      data-index="${index}" aria-label="${label}">${face}</button>`;
+  }
+
+  function memoryHtml() {
+    const game = state.memory;
+    const pairsDone = game.done.size / 2;
+    return `
+      <div class="screen-head">
+        <button class="back" data-action="home">← Menú</button>
+        <h1 tabindex="-1">Parejas</h1>
+      </div>
+      <div class="progress">
+        <span>Parejas <b>${pairsDone}</b> de ${PAIRS}</span>
+        <span class="bar" aria-hidden="true">
+          <i style="width:${Math.round((game.done.size / game.cards.length) * 100)}%"></i>
+        </span>
+        <span>Intentos ${game.moves}</span>
+      </div>
+      <p class="lead">Encuentra cada día en francés con su traducción.
+        ${game.open.length === 0 ? "Toca dos cartas." : "Elige otra carta."}</p>
+      <div class="memory-grid">
+        ${game.cards.map((card, index) => memoryCardHtml(card, index, game)).join("")}
+      </div>
+      <p class="lead" role="status" aria-live="polite">${game.announce}</p>
+      ${game.finished ? `
+        <div class="card summary">
+          <p class="summary__score"><b>${game.earned}</b> ⭐</p>
+          <p class="summary__message">${game.moves <= 8
+            ? "¡Memoria de elefante!"
+            : game.moves <= 11
+              ? "¡Muy bien!"
+              : "Lo has conseguido"}</p>
+          <p class="lead">Has encontrado las ${PAIRS} parejas en ${game.moves} intentos.</p>
+        </div>
+        <div class="actions">
+          <button class="primary" data-action="memory">Otra vez →</button>
+          <button class="back" data-action="home">Volver al menú</button>
+        </div>` : ""}`;
+  }
+
+  function flip(index) {
+    const game = state.memory;
+    if (!game || game.locked || game.finished) return;
+    if (game.done.has(index) || game.open.includes(index)) return;
+
+    game.open.push(index);
+    game.focus = index;
+
+    if (game.open.length < 2) {
+      renderScreen(memoryHtml(), `[data-index="${index}"]`);
+      return;
+    }
+
+    game.moves += 1;
+    const first = game.cards[game.open[0]];
+    const second = game.cards[game.open[1]];
+
+    if (first.key === second.key) {
+      game.done.add(game.open[0]);
+      game.done.add(game.open[1]);
+      game.open = [];
+      game.announce = `¡Pareja! ${first.day.fr} es ${first.day.es}.`;
+      Sonido.play(first.key);
+      if (game.done.size === game.cards.length) {
+        game.finished = true;
+        game.earned = game.moves <= 8 ? 3 : game.moves <= 11 ? 2 : 1;
+        profile.stars += game.earned;
+        saveProfile();
+        paintStats();
+      }
+      renderScreen(memoryHtml(), game.finished ? "[data-action='memory']" : `[data-index="${index}"]`);
+      return;
+    }
+
+    game.locked = true;
+    game.announce = "No era pareja. Inténtalo otra vez.";
+    renderScreen(memoryHtml(), null);
+    later(() => {
+      game.open = [];
+      game.locked = false;
+      game.announce = "";
+      renderScreen(memoryHtml(), `[data-index="${game.focus}"]`);
+    }, 900);
+  }
+
+  /* ---------- arcade ---------- */
+
+  function arcadeHtml() {
+    return `
+      <div class="screen-head">
+        <button class="back" data-action="home">← Menú</button>
+        <h1 tabindex="-1">Arcade</h1>
+      </div>
+      <section class="arcade" data-arcade>
+        <div class="arcade__hud">
+          <div class="arcade__target">
+            <span class="arcade__label">Atrapa el día</span>
+            <strong class="arcade__day" data-arcade-target>lunes</strong>
+          </div>
+          <div class="arcade__meters">
+            <span class="arcade__meter">⭐ <b data-arcade-score>0</b> puntos</span>
+            <span class="arcade__meter" data-arcade-lives aria-label="Vidas: 3 de 3">❤️❤️❤️</span>
+            <span class="arcade__meter">🚀 Nivel <b data-arcade-level>1</b></span>
+          </div>
+        </div>
+        <div class="arcade__stage" data-arcade-stage>
+          <canvas class="arcade__canvas" data-arcade-canvas width="480" height="380"
+            tabindex="0" role="img" aria-label="Zona de juego: caen palabras en francés"></canvas>
+          <div class="arcade__overlay" data-arcade-overlay>
+            <p class="arcade__overlay-title" data-arcade-overlay-title>Atrapa el día</p>
+            <p class="arcade__overlay-note" data-arcade-overlay-note></p>
+            <button class="primary" data-arcade-start>Jugar</button>
+          </div>
+        </div>
+        <p class="arcade__hint">Muévete con ← → o A / D, arrastra el dedo por la pista o usa los
+          botones. La barra recoge la palabra que cae encima.</p>
+        <div class="arcade__pad">
+          <button class="arcade__key" data-arcade-move="-1" aria-label="Mover a la izquierda">←</button>
+          <button class="arcade__key" data-arcade-move="1" aria-label="Mover a la derecha">→</button>
+        </div>
+        <p class="arcade__status" data-arcade-status role="status" aria-live="polite"></p>
+        <div class="arcade__actions">
+          <button class="back" data-arcade-pause>Pausa</button>
+          <button class="back" data-action="home">Volver al menú</button>
+        </div>
+      </section>`;
+  }
+
+  function startArcade() {
+    stopArcade();
+    state.screen = "arcade";
+    state.quiz = null;
+    state.memory = null;
+    renderScreen(arcadeHtml(), "h1");
+    const root = view.querySelector("[data-arcade]");
+    if (!root || !window.DiasArcade) return;
+    state.arcade = window.DiasArcade.mount(root, {
+      days: DAYS,
+      play(day) {
+        if (Sonido.available !== false) Sonido.play(day.fr);
+      },
+      onFinish(result) {
+        profile.stars += result.stars;
+        profile.best = Math.max(profile.best, result.bestStreak);
+        saveProfile();
+        paintStats();
+      }
+    });
+  }
+
+  /* ---------- navegación ---------- */
+
+  function renderHome() {
+    stopArcade();
+    state.screen = "home";
+    state.quiz = null;
+    state.memory = null;
+    renderScreen(homeHtml(), "h1");
+  }
+
+  view.addEventListener("click", (event) => {
+    const trigger = event.target.closest("[data-action]");
+    if (!trigger) return;
+    const action = trigger.dataset.action;
+
+    if (action === "home") return renderHome();
+    if (action === "study") {
+      stopArcade();
+      state.screen = "study";
+      state.quiz = null;
+      state.memory = null;
+      renderScreen(studyHtml(), "h1");
+      return;
+    }
+    if (action === "quiz") return startQuiz("quiz");
+    if (action === "listen") return startQuiz("listen");
+    if (action === "phrase") return startQuiz("phrase");
+    if (action === "memory") return startMemory();
+    if (action === "arcade") return startArcade();
+    if (action === "answer") return answer(trigger.dataset.value);
+    if (action === "next") return nextRound();
+    if (action === "again") return startQuiz(trigger.dataset.mode || "quiz");
+    if (action === "flip") return flip(Number(trigger.dataset.index));
+    if (action === "speak") {
+      Sonido.play(trigger.dataset.say, trigger.dataset.kind);
+      return;
+    }
+  });
+
+  paintStats();
+  initSound();
+  renderScreen(homeHtml(), "h1");
+})();
+</script>
+</body>
+</html>
