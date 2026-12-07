@@ -37,6 +37,7 @@ const PAGES = {
   colores: `file://${join(here, "colores/index.html")}`,
   numeros: `file://${join(here, "numeros/index.html")}`,
   dias: `file://${join(here, "dias/index.html")}`,
+  pronoms: `file://${join(here, "pronombres-verbos/index.html")}`,
   portal: `file://${join(root, "index.html")}`
 };
 
@@ -1011,6 +1012,69 @@ async function letTargetEscape(api) {
   return arcadeState(api);
 }
 
+/* ------------------------------------------------- pronombres y verbos ---- */
+
+const PRONOUN_ITEMS = requireFrom("./pronombres-verbos/datos.js");
+const PRONOUN_CARDS = PRONOUN_ITEMS.filter((item) => item.type === "pronom");
+const PRONOUN_VERBS = PRONOUN_ITEMS.VERBES;
+const pronounClip = (item) => item.audio || slug(item.fr);
+
+const READ_PRONOUN_ROUND = `(() => {
+  const prompt = document.querySelector(".prompt");
+  const word = prompt.querySelector(".prompt__word");
+  const cloze = prompt.querySelector(".prompt__cloze");
+  const question = prompt.querySelector(".prompt__question");
+  const say = prompt.querySelector("[data-say]");
+  return {
+    word: word ? word.textContent.replace(/\\s+/g, " ").trim() : null,
+    cloze: cloze ? cloze.textContent.replace(/\\s+/g, " ").trim() : null,
+    question: question ? question.textContent.trim() : "",
+    say: say ? say.dataset.say : null,
+    kind: say ? say.dataset.kind || "" : null,
+    options: [...document.querySelectorAll(".option")].map((node) => node.textContent.trim())
+  };
+})()`;
+
+/** What the right option must say, read from what the question asks. */
+function pronounAnswer(round) {
+  const norm = (text) => text.replace(/\s+/g, " ").trim();
+  if (/completa la frase/.test(round.question)) {
+    const form = PRONOUN_ITEMS.find(
+      (item) => item.type === "forme" && norm(item.cloze) === round.cloze
+    );
+    return form ? form.forme : null;
+  }
+  if (/español/.test(round.question)) {
+    const pronom = PRONOUN_CARDS.find((item) => item.fr === round.word);
+    return pronom ? pronom.es : null;
+  }
+  const pronom = PRONOUN_CARDS.find((item) => item.es === round.word);
+  return pronom ? pronom.fr : null;
+}
+
+const pronounMods = (round) =>
+  /completa/.test(round.question)
+    ? "forme"
+    : /español/.test(round.question)
+      ? "pronom-fr-es"
+      : "pronom-es-fr";
+
+/** The French text of the entry a recording belongs to. */
+function soundedFrench(round) {
+  const item = PRONOUN_ITEMS.find((entry) => pronounClip(entry) === round.say);
+  return item ? item.fr : null;
+}
+
+async function pickPronounOption(api, label) {
+  return api.evaluate(`(() => {
+    const option = [...document.querySelectorAll(".option")]
+      .find((node) => node.textContent.trim() === ${JSON.stringify(label)});
+    if (!option) return false;
+    option.click();
+    return true;
+  })()`);
+}
+
 async function days(api) {
   await api.goto(PAGES.dias, "document.querySelectorAll('.mode').length === 6");
 
@@ -1374,6 +1438,323 @@ async function days(api) {
   );
 }
 
+/* ------------------------------------------------- pronombres y verbos ---- */
+
+async function pronouns(api) {
+  await api.goto(PAGES.pronoms, "document.querySelectorAll('.mode').length === 5");
+
+  const home = await api.evaluate(`(() => ({
+    title: document.title,
+    heading: document.querySelector(".hero h1").textContent.replace(/\\s+/g, " ").trim(),
+    brand: document.querySelector(".brand").getAttribute("href"),
+    banner: !!document.querySelector(".banner"),
+    modes: [...document.querySelectorAll(".mode")].map((node) => node.dataset.action),
+    listenOff: document.querySelector(".mode--listen").disabled,
+    phraseOff: document.querySelector(".mode--phrase").disabled
+  }))()`);
+
+  check(
+    /pronombres/i.test(home.title) && /être/.test(home.title) && /avoir/.test(home.title),
+    "pronombres: el título nombra los pronombres y los dos verbos",
+    home.title
+  );
+  check(
+    home.heading === "Los pronombres y los verbos",
+    "pronombres: el título grande es «Los pronombres y los verbos»",
+    home.heading
+  );
+  check(home.brand === "../../../../index.html", "pronombres: vuelve al menú del portal", home.brand);
+  check(!home.banner, "pronombres: con grabaciones no hay aviso de sonido");
+  check(
+    home.modes.join(",") === "study,quiz,memory,listen,phrase",
+    "pronombres: cinco modos",
+    home.modes.join(",")
+  );
+  check(
+    !home.listenOff && !home.phraseOff,
+    "pronombres: Escucha y Frases se pueden jugar"
+  );
+  await api.shot("pronombres-01-menu");
+
+  /* ---- tarjetas y tablas ---- */
+
+  await api.click('[data-action="study"]');
+  await api.waitFor(
+    "document.querySelectorAll('.pronoun-card').length === 8",
+    "las 8 tarjetas de pronombres"
+  );
+  const study = await api.evaluate(`(() => ({
+    cards: [...document.querySelectorAll(".pronoun-card")].map((card) => ({
+      fr: card.querySelector(".pronoun-card__fr").textContent.trim(),
+      es: card.querySelector(".pronoun-card__es").textContent.trim(),
+      phrase: card.querySelector(".phrase__fr").textContent.replace("🔊", "").trim(),
+      say: card.querySelector(".pronoun-card__main").dataset.say,
+      phraseSay: card.querySelector(".phrase").dataset.say
+    })),
+    strip: document.querySelector(".order-strip").textContent.replace(/\\s+/g, " ").replace(/\\s*→\\s*/g, " → ").trim(),
+    tables: [...document.querySelectorAll(".verb-table")].map((table) => ({
+      name: table.querySelector("thead th:nth-child(2)").textContent.trim(),
+      rows: [...table.querySelectorAll("tbody tr")].map((row) => ({
+        pronom: row.querySelector("th").textContent.trim(),
+        form: row.querySelector(".verb-form").textContent.trim(),
+        say: row.querySelector(".verb-form").dataset.say,
+        es: row.querySelector(".verb-es").textContent.trim(),
+        phrase: row.querySelector(".verb-phrase").textContent.replace("🔊", "").trim(),
+        phraseSay: row.querySelector(".verb-phrase").dataset.say
+      }))
+    }))
+  }))()`);
+
+  check(study.cards.length === 8, "pronombres: ocho tarjetas de pronombres", `${study.cards.length}`);
+  check(
+    study.cards.map((card) => card.fr).join(",") === PRONOUN_CARDS.map((item) => item.fr).join(","),
+    "pronombres: los ocho pronombres en orden",
+    study.cards.map((card) => card.fr).join(",")
+  );
+  check(
+    study.cards.every((card, index) => card.es === PRONOUN_CARDS[index].es),
+    "pronombres: cada tarjeta lleva su traducción",
+    JSON.stringify(study.cards.slice(0, 2))
+  );
+  check(
+    study.cards.every((card, index) => card.phrase === PRONOUN_CARDS[index].phrase.fr),
+    "pronombres: cada tarjeta muestra su frase de ejemplo",
+    JSON.stringify(study.cards.slice(0, 2))
+  );
+  check(
+    study.cards.every(
+      (card, index) =>
+        card.say === pronounClip(PRONOUN_CARDS[index]) &&
+        card.phraseSay === pronounClip(PRONOUN_CARDS[index])
+    ),
+    "pronombres: cada tarjeta y su frase piden su propia grabación"
+  );
+  check(
+    /je → tu → il \/ elle → nous → vous → ils \/ elles/.test(study.strip),
+    "pronombres: la tira enseña el orden de los pronombres",
+    study.strip
+  );
+
+  check(study.tables.length === 2, "pronombres: hay dos tablas de conjugación", `${study.tables.length}`);
+  check(
+    study.tables.map((table) => table.name).join(",") === PRONOUN_VERBS.map((verb) => verb.nom).join(","),
+    "pronombres: las tablas son être y avoir",
+    study.tables.map((table) => table.name).join(",")
+  );
+  check(
+    study.tables.every(
+      (table, index) =>
+        table.rows.length === PRONOUN_VERBS[index].forms.length &&
+        table.rows.every((row, position) => {
+          const form = PRONOUN_VERBS[index].forms[position];
+          return (
+            row.pronom === form.pronom &&
+            row.form === form.forme &&
+            row.es === form.es &&
+            row.phrase === form.phrase.fr &&
+            row.say === pronounClip(form) &&
+            row.phraseSay === pronounClip(form)
+          );
+        })
+    ),
+    "pronombres: cada tabla trae las ocho formas con su traducción, su frase y su grabación",
+    JSON.stringify(study.tables.map((table) => table.rows[0]))
+  );
+
+  const missingClips = clipsPresent("pronombres-verbos", PRONOUN_ITEMS.map(pronounClip));
+  check(missingClips.length === 0, "pronombres: están las 48 grabaciones", missingClips.join(","));
+  await api.shot("pronombres-02-tarjetas");
+
+  await api.click('.pronoun-card__main[data-say="je"]');
+  const spokenPronoun = await playedClip(api, "pronombres-verbos", "je");
+  check(
+    spokenPronoun.ordered && spokenPronoun.src.endsWith("/je.mp3") && spokenPronoun.readyState >= 3,
+    "pronombres: tocar el pronombre reproduce su palabra",
+    JSON.stringify(spokenPronoun)
+  );
+
+  await api.click('.phrase[data-say="elle"]');
+  const pronounSentence = await playedClip(api, "pronombres-verbos", "elle", "-phrase");
+  check(
+    pronounSentence.ordered &&
+      pronounSentence.src.endsWith("/elle-phrase.mp3") &&
+      pronounSentence.readyState >= 3,
+    "pronombres: la frase del pronombre se reproduce entera",
+    JSON.stringify(pronounSentence)
+  );
+
+  await api.click('.verb-form[data-say="elle-est"]');
+  const spokenForm = await playedClip(api, "pronombres-verbos", "elle-est");
+  check(
+    spokenForm.ordered && spokenForm.src.endsWith("/elle-est.mp3") && spokenForm.readyState >= 3,
+    "pronombres: tocar una forma verbal la reproduce",
+    JSON.stringify(spokenForm)
+  );
+
+  await api.click('.verb-phrase[data-say="jai"]');
+  const formSentence = await playedClip(api, "pronombres-verbos", "jai", "-phrase");
+  check(
+    formSentence.ordered && formSentence.src.endsWith("/jai-phrase.mp3") && formSentence.readyState >= 3,
+    "pronombres: la forma con apóstrofo usa una grabación sin apóstrofo en el nombre",
+    JSON.stringify(formSentence)
+  );
+  await api.click('[data-action="home"]');
+
+  /* ---- quiz completo, todo bien ---- */
+
+  const starsStart = Number(await api.text("#stat-stars"));
+  await api.click('[data-action="quiz"]');
+  await api.waitFor("!!document.querySelector('.option')", "la primera pregunta del quiz de pronombres");
+
+  const asked = new Set();
+  await api.shot("pronombres-03-quiz");
+  for (let index = 1; index <= 10; index += 1) {
+    const round = await api.evaluate(READ_PRONOUN_ROUND);
+    const expected = pronounAnswer(round);
+    asked.add(pronounMods(round));
+    if (
+      !expected ||
+      round.options.length !== 4 ||
+      new Set(round.options).size !== 4 ||
+      !round.options.includes(expected)
+    ) {
+      check(
+        false,
+        `pronombres: pregunta ${index} con 4 opciones distintas y la buena dentro`,
+        JSON.stringify(round)
+      );
+      break;
+    }
+    await pickPronounOption(api, expected);
+    await sleep(80);
+    const step = await api.evaluate(READ_QUIZ_STEP);
+    check(
+      step.ok && step.bad === 0 && step.tone === "ok" && step.next && step.blocked,
+      `pronombres: la pregunta ${index} se corrige bien`,
+      JSON.stringify(step)
+    );
+    await api.click('[data-action="next"]');
+    if (index < 10) await api.waitFor("!!document.querySelector('.option')", `la pregunta ${index + 1}`);
+  }
+
+  await api.waitFor("!!document.querySelector('.summary')", "el resultado del quiz de pronombres");
+  const quizEnd = await api.evaluate(`(() => ({
+    score: document.querySelector(".summary__score").textContent.replace(/\\s+/g, " ").trim(),
+    stars: Number(document.getElementById("stat-stars").textContent),
+    again: !!document.querySelector("[data-action=again]")
+  }))()`);
+  check(quizEnd.score === "10 de 10", "pronombres: diez aciertos dan 10 de 10", quizEnd.score);
+  check(quizEnd.stars === starsStart + 10, "pronombres: cada acierto suma una estrella", `${quizEnd.stars}`);
+  check(quizEnd.again, "pronombres: el resultado ofrece otra ronda");
+  check(asked.size >= 2, "pronombres: el quiz alterna los tipos de pregunta", [...asked].join(","));
+
+  /* ---- quiz: un fallo se marca ---- */
+
+  await api.click('[data-action="again"]');
+  await api.waitFor("!!document.querySelector('.option')", "otra ronda del quiz de pronombres");
+  const wrongRound = await api.evaluate(READ_PRONOUN_ROUND);
+  const wrongExpected = pronounAnswer(wrongRound);
+  const wrongPick = wrongRound.options.find((option) => option !== wrongExpected);
+  const starsBeforeMiss = Number(await api.text("#stat-stars"));
+  await pickPronounOption(api, wrongPick);
+  await sleep(80);
+  const miss = await api.evaluate(READ_QUIZ_STEP);
+  check(
+    miss.bad === 1 && miss.tone === "bad" && miss.ok,
+    "pronombres: la respuesta equivocada se marca en rojo y se enseña la buena",
+    JSON.stringify(miss)
+  );
+  check(
+    Number(await api.text("#stat-stars")) === starsBeforeMiss,
+    "pronombres: un fallo no da estrella"
+  );
+  await api.click('[data-action="home"]');
+
+  /* ---- escucha ---- */
+
+  await api.click('[data-action="listen"]');
+  await api.waitFor("!!document.querySelector('.prompt [data-say]')", "el modo Escucha");
+  const listen = await api.evaluate(READ_PRONOUN_ROUND);
+  const listenExpected = soundedFrench(listen);
+  const listenClip = await playedClip(api, "pronombres-verbos", listen.say);
+  check(
+    listenClip.ordered && listenClip.readyState >= 3,
+    "pronombres: Escucha suena al empezar la ronda",
+    JSON.stringify(listenClip)
+  );
+  check(
+    listen.options.length === 4 && listen.options.includes(listenExpected),
+    "pronombres: en Escucha se elige cómo se escribe la forma",
+    JSON.stringify({ expected: listenExpected, options: listen.options })
+  );
+  await pickPronounOption(api, listenExpected);
+  await sleep(80);
+  check((await api.evaluate(READ_QUIZ_STEP)).ok, "pronombres: Escucha corrige la forma escrita");
+  await api.click('[data-action="home"]');
+
+  /* ---- frases ---- */
+
+  await api.click('[data-action="phrase"]');
+  await api.waitFor("!!document.querySelector('.prompt [data-kind=phrase]')", "el modo Frases");
+  const phrase = await api.evaluate(READ_PRONOUN_ROUND);
+  const phraseExpected = soundedFrench(phrase);
+  const phraseClip = await playedClip(api, "pronombres-verbos", phrase.say, "-phrase");
+  check(
+    phraseClip.ordered && phraseClip.readyState >= 3,
+    "pronombres: Frases suena la frase entera",
+    JSON.stringify(phraseClip)
+  );
+  check(
+    phrase.options.length === 4 && phrase.options.includes(phraseExpected),
+    "pronombres: en Frases se elige la forma que usa la frase",
+    JSON.stringify({ expected: phraseExpected, options: phrase.options })
+  );
+  await pickPronounOption(api, phraseExpected);
+  await sleep(80);
+  check((await api.evaluate(READ_QUIZ_STEP)).ok, "pronombres: Frases corrige la forma que nombra");
+  await api.click('[data-action="home"]');
+
+  /* ---- parejas ---- */
+
+  await api.click('[data-action="memory"]');
+  await api.waitFor(
+    "document.querySelectorAll('.memory-card').length === 16",
+    "las 16 cartas de parejas"
+  );
+  await api.shot("pronombres-04-parejas");
+
+  let mismatch = null;
+  let reset = null;
+  for (let attempt = 0; attempt < 3 && !mismatch; attempt += 1) {
+    const first = attempt * 2;
+    await api.click(`[data-action="flip"][data-index="${first}"]`);
+    await api.click(`[data-action="flip"][data-index="${first + 1}"]`);
+    await sleep(250);
+    const locked = await api.evaluate(`(() => ({
+      announce: document.querySelector(".lead[role=status]").textContent.trim(),
+      open: document.querySelectorAll(".memory-card.is-open").length,
+      done: document.querySelectorAll(".memory-card.is-done").length
+    }))()`);
+    await sleep(1000);
+    reset = await api.evaluate(`(() => ({
+      open: document.querySelectorAll(".memory-card.is-open").length,
+      done: document.querySelectorAll(".memory-card.is-done").length
+    }))()`);
+    if (/No era pareja/.test(locked.announce)) mismatch = locked;
+  }
+  check(
+    mismatch && /No era pareja/.test(mismatch.announce),
+    "pronombres: dos cartas que no emparejan se avisan mientras están destapadas",
+    JSON.stringify(mismatch)
+  );
+  check(
+    reset && reset.open === 0,
+    "pronombres: tras el fallo las cartas vuelven a estar boca abajo",
+    JSON.stringify(reset)
+  );
+  await api.click('[data-action="home"]');
+}
+
 /* ---------------------------------------------------------------- portal ---- */
 
 async function portal(api) {
@@ -1392,19 +1773,21 @@ async function portal(api) {
     };
   })()`);
 
-  check(data.count === "3 actividades", "portal: Francés cuenta 3 actividades", data.count);
-  check(data.cards.length === 3, "portal: tres tarjetas en Francés", JSON.stringify(data.cards));
-  check(data.cards.every((card) => card.tag === "A"), "portal: las tres tarjetas son enlaces");
+  check(data.count === "4 actividades", "portal: Francés cuenta 4 actividades", data.count);
+  check(data.cards.length === 4, "portal: cuatro tarjetas en Francés", JSON.stringify(data.cards));
+  check(data.cards.every((card) => card.tag === "A"), "portal: las cuatro tarjetas son enlaces");
   check(data.cards.every((card) => !card.soon), "portal: no queda ninguna tarjeta «Pronto»");
   check(
-    data.cards.map((card) => card.title).join(",") === "Colores,Números del 1 al 30,Días de la semana",
-    "portal: los títulos son Colores, Números del 1 al 30 y Días de la semana",
+    data.cards.map((card) => card.title).join(",") ===
+      "Colores,Números del 1 al 30,Días de la semana,Pronombres y verbos",
+    "portal: los títulos son Colores, Números del 1 al 30, Días de la semana y Pronombres y verbos",
     data.cards.map((card) => card.title).join(",")
   );
   check(
     data.cards[0].href === "primaria/5/frances/colores/index.html" &&
       data.cards[1].href === "primaria/5/frances/numeros/index.html" &&
-      data.cards[2].href === "primaria/5/frances/dias/index.html",
+      data.cards[2].href === "primaria/5/frances/dias/index.html" &&
+      data.cards[3].href === "primaria/5/frances/pronombres-verbos/index.html",
     "portal: los enlaces apuntan a las páginas nuevas",
     JSON.stringify(data.cards.map((card) => card.href))
   );
@@ -1440,6 +1823,7 @@ async function mobile(api) {
     ["colores", PAGES.colores, "document.querySelectorAll('.mode').length === 5"],
     ["numeros", PAGES.numeros, "document.querySelectorAll('.mode').length === 5"],
     ["dias", PAGES.dias, "document.querySelectorAll('.mode').length === 6"],
+    ["pronombres", PAGES.pronoms, "document.querySelectorAll('.mode').length === 5"],
     ["portal", PAGES.portal, "document.querySelectorAll('.subject').length === 2"]
   ]) {
     await api.goto(url, ready);
@@ -1545,6 +1929,43 @@ async function withoutClips() {
     );
     await rm(scratchDays, { recursive: true, force: true });
 
+    // Los pronombres, sin su carpeta de audio: aviso y modos con sonido apagados.
+    const scratchPronouns = await mkdtemp(join(homedir(), "frances-pronombres-sin-audio-"));
+    for (const [source, target] of [
+      ["pronombres-verbos/index.html", "index.html"],
+      ["pronombres-verbos/datos.js", "datos.js"]
+    ]) {
+      await copyFile(join(here, source), join(scratchPronouns, target));
+    }
+    await api.goto(`file://${join(scratchPronouns, "index.html")}`, "document.querySelectorAll('.mode').length === 5");
+    const pronounState = await api.evaluate(`(() => ({
+      listen: document.querySelector(".mode--listen").disabled,
+      phrase: document.querySelector(".mode--phrase").disabled,
+      quiz: document.querySelector(".mode--quiz").disabled,
+      banner: !!document.querySelector(".banner"),
+      footnote: document.getElementById("footnote").textContent.trim()
+    }))()`);
+    check(
+      pronounState.listen && pronounState.phrase && !pronounState.quiz && pronounState.banner,
+      "pronombres sin grabaciones: Escucha y Frases se apagan y se avisa",
+      JSON.stringify(pronounState)
+    );
+    check(
+      /grabaciones/i.test(pronounState.footnote),
+      "pronombres sin grabaciones: la nota lo explica",
+      pronounState.footnote
+    );
+    await api.click('[data-action="study"]');
+    check(
+      (await api.evaluate("document.querySelectorAll('.pronoun-card').length")) === 8 &&
+        (await api.evaluate("document.querySelectorAll('.verb-table tbody tr').length")) === 16,
+      "pronombres sin grabaciones: las tarjetas y las tablas siguen ahí"
+    );
+    await api.click('[data-action="home"]');
+    await api.click('[data-action="quiz"]');
+    await api.waitFor("!!document.querySelector('.option')", "el quiz de pronombres funciona sin grabaciones");
+    await rm(scratchPronouns, { recursive: true, force: true });
+
     check(api.consoleErrors.length === 0, "sin grabaciones: ningún error de consola", JSON.stringify(api.consoleErrors.slice(0, 3)));
     await rm(scratch, { recursive: true, force: true });
   } finally {
@@ -1561,6 +1982,7 @@ try {
   await numbers(api);
   await numbersPhrases(api);
   await days(api);
+  await pronouns(api);
   await portal(api);
   await mobile(api);
   check(
