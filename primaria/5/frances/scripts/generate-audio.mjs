@@ -16,6 +16,12 @@
  *   numeros/assets/audio/vingt-et-un-phrase.mp3
  *   dias/assets/audio/lundi.mp3
  *   dias/assets/audio/lundi-phrase.mp3
+ *   pronombres-verbos/assets/audio/je-suis.mp3
+ *   pronombres-verbos/assets/audio/je-suis-phrase.mp3
+ *
+ * An item may rename its recordings with `audio` (an entry without it uses
+ * its French text, spaces turned into hyphens): "j'ai" asks for `jai.mp3` so
+ * the file name keeps no apostrophe.
  *
  * The words and sentences are read from each activity's datos.js, the same
  * file the page uses, so the recordings can never drift from what is shown.
@@ -49,12 +55,14 @@ try {
 const COLOR_LIST = requireFrom(join(activityRoot, "colores", "datos.js"));
 const NUMBER_LIST = requireFrom(join(activityRoot, "numeros", "datos.js"));
 const DAY_LIST = requireFrom(join(activityRoot, "dias", "datos.js"));
+const PRONOUN_LIST = requireFrom(join(activityRoot, "pronombres-verbos", "datos.js"));
 
 /** Items of one activity, with the two clips every item needs. */
 const ACTIVITIES = [
   { name: "colores", items: COLOR_LIST },
   { name: "numeros", items: NUMBER_LIST },
-  { name: "dias", items: DAY_LIST }
+  { name: "dias", items: DAY_LIST },
+  { name: "pronombres-verbos", items: PRONOUN_LIST }
 ];
 
 const VOICE = process.env.TTS_VOICE || "fr-FR-DeniseNeural";
@@ -83,10 +91,13 @@ if (!ffmpegAvailable) {
   process.exit(1);
 }
 
+/** The base name of one item's recordings: `audio` overrides the French text. */
+const clipKey = (item) => item.audio || slug(item.fr);
+
 /** The word and the sentence of one item. */
 const clipsFor = (item) => [
-  { file: `${slug(item.fr)}.mp3`, text: item.fr, kind: "palabra" },
-  { file: `${slug(item.fr)}-phrase.mp3`, text: item.phrase.fr, kind: "frase" }
+  { file: `${clipKey(item)}.mp3`, text: item.fr, kind: "palabra" },
+  { file: `${clipKey(item)}-phrase.mp3`, text: item.phrase.fr, kind: "frase" }
 ];
 
 const jobs = [];
@@ -97,7 +108,7 @@ for (const activity of ACTIVITIES) {
       const target = join(dir, clip.file);
       const forced =
         forceTargets.length === 0 ||
-        forceTargets.includes(slug(item.fr)) ||
+        forceTargets.includes(clipKey(item)) ||
         forceTargets.includes(item.fr) ||
         forceTargets.includes(clip.file);
       if (forced && !existsSync(target)) {
